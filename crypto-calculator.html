@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Widget</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080b10;
+  --surface: #0d1117;
+  --surface2: #131920;
+  --border: #1e2a38;
+  --accent: #00d4ff;
+  --accent2: #7b61ff;
+  --green: #00ff88;
+  --red: #ff4560;
+  --text: #e8edf2;
+  --muted: #4a6080;
+  --gold: #f0c040;
+}
+
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Syne', sans-serif;
+  color: var(--text);
+  padding: 16px;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed; top: -40%; left: -20%;
+  width: 60%; height: 60%;
+  background: radial-gradient(ellipse, rgba(123,97,255,0.08) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+  animation: driftA 12s ease-in-out infinite alternate;
+}
+
+@keyframes driftA { to { transform: translate(15%, 20%); } }
+
+/* ── WIDGET SHELL ── */
+.widget {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(0,212,255,0.05),
+    0 40px 80px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+  animation: fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.tab-btn {
+  flex: 1; padding: 15px 6px;
+  background: transparent; border: none;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted); cursor: pointer;
+  position: relative; transition: color 0.2s;
+  white-space: nowrap;
+}
+
+.tab-btn::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px 2px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.tab-btn.active { color: var(--text); }
+.tab-btn.active::after { transform: scaleX(1); }
+
+/* ── TAB PANELS ── */
+.tab-panel {
+  display: none; padding: 28px 24px;
+  animation: panelIn 0.3s ease forwards;
+}
+@media (min-width: 480px) { .tab-panel { padding: 32px 36px; } }
+.tab-panel.active { display: block; }
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── HEADER ── */
+.header { margin-bottom: 24px; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent);
+  background: rgba(0,212,255,0.08);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 100px; padding: 4px 12px; margin-bottom: 12px;
+}
+
+.badge-dot {
+  width: 6px; height: 6px;
+  background: var(--accent); border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.7); }
+}
+
+h2 {
+  font-size: 22px; font-weight: 800;
+  letter-spacing: -0.02em; line-height: 1.15;
+}
+@media (min-width: 400px) { h2 { font-size: 26px; } }
+
+h2 .grad {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.sub { margin-top: 6px; font-size: 13px; color: var(--muted); font-weight: 400; }
+
+/* ── COMMON FIELDS ── */
+.fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+}
+
+.input-wrap { position: relative; }
+
+.input-prefix {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  font-family: 'Space Mono', monospace; font-size: 14px;
+  color: var(--muted); pointer-events: none;
+}
+
+input[type="number"] {
+  width: 100%;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 13px 14px 13px 34px;
+  font-family: 'Space Mono', monospace; font-size: 15px;
+  color: var(--text); outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input[type="number"]:focus {
+  border-color: rgba(0,212,255,0.4);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+input[type="number"]::placeholder { color: rgba(74,96,128,0.5); }
+input[type="number"].error {
+  border-color: rgba(255,69,96,0.5);
+  box-shadow: 0 0 0 3px rgba(255,69,96,0.08);
+}
+
+.field-error {
+  font-size: 11px; color: var(--red);
+  font-family: 'Space Mono', monospace; display: none;
+}
+.field-error.visible { display: block; }
+
+/* ── CRYPTO RESULTS ── */
+.results {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px; margin-bottom: 18px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+}
+
+.result-item { display: flex; flex-direction: column; gap: 5px; }
+
+.result-item.full {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border); padding-top: 16px;
+}
+
+.result-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+
+.result-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 17px; font-weight: 700; color: var(--text);
+  transition: color 0.3s; word-break: break-all;
+}
+@media (min-width: 400px) { .result-value { font-size: 20px; } }
+.result-item.full .result-value { font-size: 22px; }
+@media (min-width: 400px) { .result-item.full .result-value { font-size: 28px; } }
+
+.result-value.positive { color: var(--green); }
+.result-value.negative { color: var(--red); }
+.result-value.neutral  { color: var(--muted); }
+
+.result-value.pop { animation: pop 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes pop {
+  from { transform: scale(0.88); }
+  to   { transform: scale(1); }
+}
+
+.roi-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+  padding: 3px 10px; border-radius: 100px; margin-top: 4px;
+  transition: background 0.3s, color 0.3s;
+}
+.roi-badge.positive { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+.roi-badge.negative { background: rgba(255,69,96,0.1);  color: var(--red);   border: 1px solid rgba(255,69,96,0.2); }
+.roi-badge.neutral  { background: rgba(74,96,128,0.1);  color: var(--muted); border: 1px solid rgba(74,96,128,0.2); }
+
+/* ── BUTTONS ── */
+.actions { display: flex; gap: 12px; }
+
+.btn-reset {
+  flex: 1; padding: 13px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 10px; font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+  color: var(--muted); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.btn-reset:hover {
+  border-color: rgba(255,69,96,0.4); color: var(--red); background: rgba(255,69,96,0.05);
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 20px 0;
+}
+
+.coins-count {
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  color: var(--muted); text-align: center; margin-top: 14px;
+}
+.coins-count span { color: var(--gold); }
+
+/* ════════════════════════════
+   CURRENCY CONVERTER
+════════════════════════════ */
+.fx-amount-field { margin-bottom: 14px; }
+
+.fx-amount-field input[type="number"] { padding: 13px 14px; font-size: 16px; }
+
+.fx-row {
+  display: flex; align-items: flex-end; gap: 10px; margin-bottom: 18px;
+}
+
+.fx-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+.fx-select-wrap { position: relative; }
+.fx-select-wrap::after {
+  content: '▾'; position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 12px;
+}
+
+select {
+  width: 100%; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 13px 32px 13px 14px;
+  font-family: 'Space Mono', monospace; font-size: 13px;
+  color: var(--text); outline: none; cursor: pointer; appearance: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+select:focus {
+  border-color: rgba(0,212,255,0.4);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+
+.btn-reverse {
+  width: 44px; height: 44px; flex-shrink: 0;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--accent); font-size: 18px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, border-color 0.2s;
+  margin-bottom: 1px;
+}
+.btn-reverse:hover {
+  background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.3);
+}
+.btn-reverse.spin { animation: spinBtn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes spinBtn { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+
+.fx-result {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px 22px;
+  margin-bottom: 16px;
+}
+
+.fx-result-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.fx-result-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 26px; font-weight: 700; color: var(--accent);
+  word-break: break-all; min-height: 34px;
+  transition: opacity 0.2s;
+}
+@media (min-width: 400px) { .fx-result-value { font-size: 30px; } }
+.fx-result-value.loading { opacity: 0.3; }
+
+.fx-rate-info {
+  font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 6px;
+}
+.fx-rate-info span { color: var(--gold); }
+
+.fx-status {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Space Mono', monospace; font-size: 10px;
+  color: var(--muted); letter-spacing: 0.06em; margin-bottom: 16px;
+}
+
+.fx-status-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0;
+}
+.fx-status-dot.ok      { background: var(--green); animation: pulse 2s ease-in-out infinite; }
+.fx-status-dot.err     { background: var(--red); }
+.fx-status-dot.loading { background: var(--gold); animation: pulse 1s ease-in-out infinite; }
+
+.fx-error-msg {
+  font-size: 11px; color: var(--red);
+  font-family: 'Space Mono', monospace; margin-top: 4px; display: none;
+}
+.fx-error-msg.visible { display: block; }
+
+.fx-pairs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.fx-pair-btn {
+  padding: 4px 11px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 100px; font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--muted); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  letter-spacing: 0.04em;
+}
+.fx-pair-btn:hover {
+  border-color: rgba(0,212,255,0.3); color: var(--accent);
+  background: rgba(0,212,255,0.05);
+}
+
+/* ════════════════════════════
+   PORTFOLIO TRACKER
+════════════════════════════ */
+
+/* Total banner */
+.port-total {
+  background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(123,97,255,0.08));
+  border: 1px solid rgba(0,212,255,0.15);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.port-total-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent);
+}
+.port-total-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 30px; font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+@media (min-width: 400px) { .port-total-value { font-size: 36px; } }
+.port-total-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; color: var(--muted); margin-top: 2px;
+}
+.port-total-sub .pos { color: var(--green); }
+.port-total-sub .neg { color: var(--red); }
+
+/* Add form */
+.port-form {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin-bottom: 18px;
+  display: none;
+}
+.port-form.open { display: block; animation: panelIn 0.25s ease forwards; }
+
+.port-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.port-form-grid .field-full {
+  grid-column: 1 / -1;
+}
+
+input[type="text"] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="text"]:focus {
+  border-color: rgba(0,212,255,0.4);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+input[type="text"]::placeholder { text-transform: none; letter-spacing: 0; color: rgba(74,96,128,0.5); }
+
+.port-form-grid input[type="number"] {
+  padding: 11px 14px 11px 14px;
+  font-size: 14px;
+}
+
+.port-form-actions {
+  display: flex; gap: 10px;
+}
+
+.btn-add-confirm {
+  flex: 2; padding: 11px;
+  background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(123,97,255,0.15));
+  border: 1px solid rgba(0,212,255,0.3);
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--accent); cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.btn-add-confirm:hover {
+  background: linear-gradient(135deg, rgba(0,212,255,0.25), rgba(123,97,255,0.25));
+  border-color: rgba(0,212,255,0.5);
+}
+
+.btn-cancel {
+  flex: 1; padding: 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  color: var(--muted); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-cancel:hover { border-color: rgba(255,69,96,0.4); color: var(--red); }
+
+/* Open form button */
+.btn-add-open {
+  width: 100%; padding: 13px;
+  background: transparent;
+  border: 1px dashed rgba(0,212,255,0.25);
+  border-radius: 12px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+  color: rgba(0,212,255,0.6); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  margin-bottom: 18px;
+}
+.btn-add-open:hover {
+  border-color: rgba(0,212,255,0.5);
+  color: var(--accent);
+  background: rgba(0,212,255,0.04);
+}
+
+/* Coin list */
+.port-list { display: flex; flex-direction: column; gap: 8px; }
+
+.port-empty {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; color: var(--muted);
+  text-align: center; padding: 24px 0;
+  border: 1px dashed rgba(74,96,128,0.2);
+  border-radius: 12px;
+}
+
+.port-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: itemIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.port-item-icon {
+  width: 36px; height: 36px; flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(123,97,255,0.15));
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; font-weight: 700;
+  color: var(--accent); letter-spacing: 0.03em;
+}
+
+.port-item-info { flex: 1; min-width: 0; }
+
+.port-item-name {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px; font-weight: 700; color: var(--text);
+  letter-spacing: 0.04em;
+}
+
+.port-item-detail {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--muted); margin-top: 2px;
+}
+
+.port-item-value { text-align: right; flex-shrink: 0; }
+
+.port-item-usd {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px; font-weight: 700; color: var(--text);
+}
+
+.port-item-pnl {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; margin-top: 2px;
+}
+.port-item-pnl.pos { color: var(--green); }
+.port-item-pnl.neg { color: var(--red); }
+.port-item-pnl.neu { color: var(--muted); }
+
+.btn-del {
+  width: 28px; height: 28px; flex-shrink: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted); font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.btn-del:hover { color: var(--red); border-color: rgba(255,69,96,0.3); background: rgba(255,69,96,0.06); }
+
+.port-list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.port-list-title {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+}
+.btn-clear-all {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  background: transparent; border: none; cursor: pointer;
+  transition: color 0.2s; letter-spacing: 0.04em;
+}
+.btn-clear-all:hover { color: var(--red); }
+
+.port-form-err {
+  font-size: 11px; color: var(--red);
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 10px; display: none;
+}
+.port-form-err.visible { display: block; }
+
+</style>
+</head>
+<body>
+
+<div class="widget">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="crypto">₿ Прогноз</button>
+    <button class="tab-btn" data-tab="fx">💱 Валюты</button>
+    <button class="tab-btn" data-tab="port">📊 Портфель</button>
+  </div>
+
+  <!-- ═══════════ TAB 1: CRYPTO ═══════════ -->
+  <div class="tab-panel active" id="tab-crypto">
+    <div class="header">
+      <div class="badge"><div class="badge-dot"></div>Crypto ROI Calculator</div>
+      <h2>Считай <span class="grad">прибыль</span><br>до сделки</h2>
+      <p class="sub">Введите данные — результат обновится мгновенно</p>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <label>Сумма инвестиций</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="invest" placeholder="1000" min="0" step="any">
+        </div>
+        <div class="field-error" id="investErr">⚠ Введите сумму больше нуля</div>
+      </div>
+      <div class="field">
+        <label>Цена покупки (за монету)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="buyPrice" placeholder="0.05" min="0" step="any">
+        </div>
+        <div class="field-error" id="buyErr">⚠ Цена должна быть больше нуля</div>
+      </div>
+      <div class="field">
+        <label>Цена продажи (ожидаемая)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">$</span>
+          <input type="number" id="sellPrice" placeholder="0.20" min="0" step="any">
+        </div>
+        <div class="field-error" id="sellErr">⚠ Цена должна быть больше нуля</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="results">
+      <div class="result-item">
+        <div class="result-label">После продажи</div>
+        <div class="result-value neutral" id="total">—</div>
+      </div>
+      <div class="result-item">
+        <div class="result-label">ROI</div>
+        <div class="roi-badge neutral" id="roi">—</div>
+      </div>
+      <div class="result-item full">
+        <div class="result-label">Чистая прибыль / убыток</div>
+        <div class="result-value neutral" id="profit">—</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-reset" id="resetBtn">↺ Сбросить</button>
+    </div>
+    <div class="coins-count" id="coinsInfo"></div>
+  </div>
+
+  <!-- ═══════════ TAB 2: FX ═══════════ -->
+  <div class="tab-panel" id="tab-fx">
+    <div class="header">
+      <div class="badge"><div class="badge-dot"></div>Live Exchange Rates</div>
+      <h2>Конвертер <span class="grad">валют</span></h2>
+      <p class="sub">Реальные курсы · обновляются при каждом запросе</p>
+    </div>
+
+    <!-- Amount -->
+    <div class="field fx-amount-field">
+      <label>Сумма</label>
+      <input type="number" id="fxAmount" placeholder="100" min="0" step="any">
+      <div class="fx-error-msg" id="fxAmountErr">⚠ Введите сумму больше нуля</div>
+    </div>
+
+    <!-- From / Swap / To -->
+    <div class="fx-row">
+      <div class="fx-col">
+        <label>Из</label>
+        <div class="fx-select-wrap">
+          <select id="fxFrom">
+            <option value="USD">🇺🇸 USD — Доллар</option>
+            <option value="EUR">🇪🇺 EUR — Евро</option>
+            <option value="GBP">🇬🇧 GBP — Фунт</option>
+            <option value="RUB">🇷🇺 RUB — Рубль</option>
+            <option value="BYN">🇧🇾 BYN — Белрубль</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-reverse" id="fxReverse" title="Поменять валюты">⇄</button>
+
+      <div class="fx-col">
+        <label>В</label>
+        <div class="fx-select-wrap">
+          <select id="fxTo">
+            <option value="USD">🇺🇸 USD — Доллар</option>
+            <option value="EUR">🇪🇺 EUR — Евро</option>
+            <option value="GBP">🇬🇧 GBP — Фунт</option>
+            <option value="RUB" selected>🇷🇺 RUB — Рубль</option>
+            <option value="BYN">🇧🇾 BYN — Белрубль</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result box -->
+    <div class="fx-result">
+      <div class="fx-result-label">Результат конвертации</div>
+      <div class="fx-result-value" id="fxResult">—</div>
+      <div class="fx-rate-info" id="fxRateInfo"></div>
+    </div>
+
+    <!-- Status -->
+    <div class="fx-status">
+      <div class="fx-status-dot" id="fxDot"></div>
+      <span id="fxStatusText">Ожидание запроса...</span>
+    </div>
+
+    <!-- Quick pairs -->
+    <div class="fx-pairs">
+      <button class="fx-pair-btn" data-from="USD" data-to="RUB">USD → RUB</button>
+      <button class="fx-pair-btn" data-from="EUR" data-to="RUB">EUR → RUB</button>
+      <button class="fx-pair-btn" data-from="USD" data-to="EUR">USD → EUR</button>
+      <button class="fx-pair-btn" data-from="USD" data-to="BYN">USD → BYN</button>
+      <button class="fx-pair-btn" data-from="GBP" data-to="EUR">GBP → EUR</button>
+      <button class="fx-pair-btn" data-from="BYN" data-to="RUB">BYN → RUB</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ TAB 3: PORTFOLIO ═══════════ -->
+  <div class="tab-panel" id="tab-port">
+    <div class="header">
+      <div class="badge"><div class="badge-dot"></div>Crypto Portfolio Tracker</div>
+      <h2>Мой <span class="grad">портфель</span></h2>
+      <p class="sub">Добавляй монеты — данные сохраняются в браузере</p>
+    </div>
+
+    <!-- Total -->
+    <div class="port-total">
+      <div class="port-total-label">Стоимость портфеля</div>
+      <div class="port-total-value" id="portTotalValue">$0.00</div>
+      <div class="port-total-sub" id="portTotalSub">Добавьте первый актив</div>
+    </div>
+
+    <!-- Add coin button -->
+    <button class="btn-add-open" id="portOpenForm">+ Добавить монету</button>
+
+    <!-- Add form (hidden by default) -->
+    <div class="port-form" id="portForm">
+      <div class="port-form-err" id="portFormErr"></div>
+      <div class="port-form-grid">
+        <div class="field field-full">
+          <label>Тикер монеты</label>
+          <input type="text" id="portCoin" placeholder="Например: BTC" maxlength="10">
+        </div>
+        <div class="field">
+          <label>Количество</label>
+          <input type="number" id="portQty" placeholder="0.5" min="0" step="any">
+        </div>
+        <div class="field">
+          <label>Цена покупки $</label>
+          <input type="number" id="portBuy" placeholder="30000" min="0" step="any">
+        </div>
+        <div class="field">
+          <label>Тек. цена $</label>
+          <input type="number" id="portNow" placeholder="65000" min="0" step="any">
+        </div>
+        <div class="field field-full">
+          <label>Название (необяз.)</label>
+          <input type="text" id="portName" placeholder="Bitcoin" maxlength="30" style="text-transform:none;letter-spacing:0">
+        </div>
+      </div>
+      <div class="port-form-actions">
+        <button class="btn-add-confirm" id="portConfirm">✓ Добавить в портфель</button>
+        <button class="btn-cancel" id="portCancel">Отмена</button>
+      </div>
+    </div>
+
+    <!-- Coin list -->
+    <div class="port-list-header" id="portListHeader" style="display:none">
+      <div class="port-list-title" id="portListCount">Активов: 0</div>
+      <button class="btn-clear-all" id="portClearAll">Очистить всё</button>
+    </div>
+
+    <div class="port-list" id="portList">
+      <div class="port-empty">Портфель пуст — добавьте первый актив ☝</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ─── TABS ─── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ─── CRYPTO CALCULATOR ─── */
+const investEl  = document.getElementById('invest');
+const buyEl     = document.getElementById('buyPrice');
+const sellEl    = document.getElementById('sellPrice');
+const totalEl   = document.getElementById('total');
+const profitEl  = document.getElementById('profit');
+const roiEl     = document.getElementById('roi');
+const coinsEl   = document.getElementById('coinsInfo');
+const resetBtn  = document.getElementById('resetBtn');
+const investErr = document.getElementById('investErr');
+const buyErr    = document.getElementById('buyErr');
+const sellErr   = document.getElementById('sellErr');
+
+function fmt(n) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtCoins(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+  return parseFloat(n.toFixed(4)).toString();
+}
+
+function setErr(input, errEl, show) {
+  input.classList.toggle('error', show);
+  errEl.classList.toggle('visible', show);
+}
+
+function popEl(el) {
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+
+function cryptoReset() {
+  [totalEl, profitEl].forEach(el => { el.textContent = '—'; el.className = 'result-value neutral'; });
+  roiEl.textContent = '—'; roiEl.className = 'roi-badge neutral';
+  coinsEl.innerHTML = '';
+}
+
+function calcCrypto() {
+  const invest    = parseFloat(investEl.value);
+  const buyPrice  = parseFloat(buyEl.value);
+  const sellPrice = parseFloat(sellEl.value);
+  const iHas = investEl.value !== '', bHas = buyEl.value !== '', sHas = sellEl.value !== '';
+
+  setErr(investEl, investErr, iHas && !(invest > 0));
+  setErr(buyEl,    buyErr,    bHas && !(buyPrice > 0));
+  setErr(sellEl,   sellErr,   sHas && !(sellPrice > 0));
+
+  if (!(invest > 0 && buyPrice > 0 && sellPrice > 0)) { cryptoReset(); return; }
+
+  const coins  = invest / buyPrice;
+  const total  = coins * sellPrice;
+  const profit = total - invest;
+  const roi    = ((sellPrice - buyPrice) / buyPrice) * 100;
+  const pos    = profit >= 0;
+  const cls    = pos ? 'positive' : 'negative';
+
+  totalEl.textContent = '$' + fmt(total);
+  totalEl.className = 'result-value ' + cls; popEl(totalEl);
+  profitEl.textContent = (pos ? '+' : '') + '$' + fmt(profit);
+  profitEl.className = 'result-value ' + cls; popEl(profitEl);
+  roiEl.textContent = (pos ? '▲ +' : '▼ ') + fmt(roi) + '%';
+  roiEl.className = 'roi-badge ' + cls;
+  coinsEl.innerHTML = `Монет куплено: <span>${fmtCoins(coins)}</span>`;
+}
+
+[investEl, buyEl, sellEl].forEach(el => el.addEventListener('input', calcCrypto));
+
+resetBtn.addEventListener('click', () => {
+  [investEl, buyEl, sellEl].forEach(el => { el.value = ''; el.classList.remove('error'); });
+  [investErr, buyErr, sellErr].forEach(e => e.classList.remove('visible'));
+  cryptoReset(); investEl.focus();
+});
+
+/* ─── CURRENCY CONVERTER ─── */
+const fxAmountEl   = document.getElementById('fxAmount');
+const fxFromEl     = document.getElementById('fxFrom');
+const fxToEl       = document.getElementById('fxTo');
+const fxResultEl   = document.getElementById('fxResult');
+const fxRateInfoEl = document.getElementById('fxRateInfo');
+const fxDot        = document.getElementById('fxDot');
+const fxStatusTxt  = document.getElementById('fxStatusText');
+const fxAmountErr  = document.getElementById('fxAmountErr');
+const fxReverseBtn = document.getElementById('fxReverse');
+
+let fxCache = {};
+let fxTimer = null;
+
+function fxStatus(state, text) {
+  fxDot.className = 'fx-status-dot ' + state;
+  fxStatusTxt.textContent = text;
+}
+
+function fxFmt(n) {
+  if (n >= 1e6) return n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  if (n >= 1)   return n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  return n.toLocaleString('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+}
+
+// Резервные курсы (обновляются вручную, используются если API недоступен для этой пары)
+const FALLBACK = {
+  USD: { EUR: 0.92, GBP: 0.79, RUB: 92.5,  BYN: 3.25 },
+  EUR: { USD: 1.09, GBP: 0.86, RUB: 100.8, BYN: 3.55 },
+  GBP: { USD: 1.27, EUR: 1.16, RUB: 117.2, BYN: 4.12 },
+  RUB: { USD: 0.0108, EUR: 0.0099, GBP: 0.0085, BYN: 0.0351 },
+  BYN: { USD: 0.308,  EUR: 0.282,  GBP: 0.243,  RUB: 28.46  },
+};
+
+function crossRate(from, to) {
+  // Try direct
+  if (FALLBACK[from] && FALLBACK[from][to]) return FALLBACK[from][to];
+  // Try via USD
+  const toUSD   = FALLBACK[from]  && FALLBACK[from]['USD'];
+  const fromUSD = FALLBACK['USD'] && FALLBACK['USD'][to];
+  if (toUSD && fromUSD) return toUSD * fromUSD;
+  return null;
+}
+
+// Cache: { "USD_RUB": { rate, ts } }
+async function fetchRate(from, to) {
+  const key = from + '_' + to;
+  const cached = fxCache[key];
+  if (cached && Date.now() - cached.ts < 60000) return { rate: cached.rate, live: cached.live };
+
+  // RUB и BYN не поддерживаются frankfurter — сразу резерв
+  const rubByn = ['RUB','BYN'];
+  if (rubByn.includes(from) || rubByn.includes(to)) {
+    const rate = crossRate(from, to);
+    if (!rate) throw new Error('Пара не поддерживается');
+    fxCache[key] = { rate, live: false, ts: Date.now() };
+    return { rate, live: false };
+  }
+
+  try {
+    const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data.rates || !data.rates[to]) throw new Error('Курс не найден');
+    const rate = data.rates[to];
+    fxCache[key] = { rate, live: true, ts: Date.now() };
+    return { rate, live: true };
+  } catch(e) {
+    // Fallback если сеть недоступна
+    const rate = crossRate(from, to);
+    if (!rate) throw new Error(e.message);
+    fxCache[key] = { rate, live: false, ts: Date.now() };
+    return { rate, live: false };
+  }
+}
+
+async function convertFx() {
+  const amount = parseFloat(fxAmountEl.value);
+  const from   = fxFromEl.value;
+  const to     = fxToEl.value;
+
+  const hasAmt = fxAmountEl.value !== '';
+  fxAmountEl.classList.toggle('error', hasAmt && !(amount > 0));
+  fxAmountErr.classList.toggle('visible', hasAmt && !(amount > 0));
+
+  if (!(amount > 0)) {
+    fxResultEl.textContent = '—';
+    fxRateInfoEl.innerHTML = '';
+    fxStatus('', 'Ожидание запроса...');
+    return;
+  }
+
+  if (from === to) {
+    fxResultEl.textContent = fxFmt(amount) + ' ' + to;
+    fxRateInfoEl.innerHTML = `1 ${from} = <span>1 ${to}</span>`;
+    fxStatus('ok', 'Одинаковые валюты');
+    return;
+  }
+
+  fxResultEl.classList.add('loading');
+  fxStatus('loading', 'Загружаем курс...');
+
+  try {
+    const { rate, live } = await fetchRate(from, to);
+    const result = amount * rate;
+
+    fxResultEl.textContent = fxFmt(result) + ' ' + to;
+    fxResultEl.classList.remove('loading');
+
+    const rateStr = rate < 0.01 ? rate.toFixed(6) : rate < 1 ? rate.toFixed(4) : rate.toFixed(2);
+    fxRateInfoEl.innerHTML = `1 ${from} = <span>${rateStr} ${to}</span>`;
+
+    if (live) {
+      fxStatus('ok', 'Реальный курс · frankfurter.app');
+    } else {
+      fxStatus('ok', '≈ Приблизительный курс (RUB/BYN)');
+    }
+  } catch(e) {
+    fxResultEl.textContent = '—';
+    fxResultEl.classList.remove('loading');
+    fxRateInfoEl.innerHTML = '';
+    fxStatus('err', 'Ошибка: ' + e.message);
+  }
+}
+
+function scheduleFx() {
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(convertFx, 350);
+}
+
+[fxAmountEl, fxFromEl, fxToEl].forEach(el => el.addEventListener('input', scheduleFx));
+
+fxReverseBtn.addEventListener('click', () => {
+  fxReverseBtn.classList.remove('spin');
+  void fxReverseBtn.offsetWidth;
+  fxReverseBtn.classList.add('spin');
+  const tmp = fxFromEl.value;
+  fxFromEl.value = fxToEl.value;
+  fxToEl.value = tmp;
+  scheduleFx();
+});
+
+document.querySelectorAll('.fx-pair-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    fxFromEl.value = btn.dataset.from;
+    fxToEl.value   = btn.dataset.to;
+    if (!fxAmountEl.value || parseFloat(fxAmountEl.value) <= 0) fxAmountEl.value = '100';
+    scheduleFx();
+  });
+});
+
+/* ─── PORTFOLIO TRACKER ─── */
+const LS_KEY = 'crypto_portfolio_v1';
+
+let portfolio = [];
+try { portfolio = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch(e) { portfolio = []; }
+
+const portOpenBtn   = document.getElementById('portOpenForm');
+const portForm      = document.getElementById('portForm');
+const portConfirm   = document.getElementById('portConfirm');
+const portCancel    = document.getElementById('portCancel');
+const portList      = document.getElementById('portList');
+const portTotalVal  = document.getElementById('portTotalValue');
+const portTotalSub  = document.getElementById('portTotalSub');
+const portFormErr   = document.getElementById('portFormErr');
+const portListHdr   = document.getElementById('portListHeader');
+const portListCount = document.getElementById('portListCount');
+const portClearBtn  = document.getElementById('portClearAll');
+
+const portCoinEl = document.getElementById('portCoin');
+const portQtyEl  = document.getElementById('portQty');
+const portBuyEl  = document.getElementById('portBuy');
+const portNowEl  = document.getElementById('portNow');
+const portNameEl = document.getElementById('portName');
+
+function fmtUSD(n) {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function savePF() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(portfolio)); } catch(e) {}
+}
+
+function renderPortfolio() {
+  const total = portfolio.reduce((s, c) => s + c.qty * c.now, 0);
+  const invested = portfolio.reduce((s, c) => s + c.qty * c.buy, 0);
+  const pnl = total - invested;
+  const pnlPct = invested > 0 ? (pnl / invested * 100) : 0;
+
+  portTotalVal.textContent = fmtUSD(total);
+
+  if (portfolio.length === 0) {
+    portTotalSub.innerHTML = 'Добавьте первый актив';
+    portListHdr.style.display = 'none';
+  } else {
+    const pos = pnl >= 0;
+    const sign = pos ? '+' : '';
+    const cls = pos ? 'pos' : 'neg';
+    portTotalSub.innerHTML = `Вложено: ${fmtUSD(invested)} &nbsp;·&nbsp; P&amp;L: <span class="${cls}">${sign}${fmtUSD(pnl)} (${sign}${pnlPct.toFixed(1)}%)</span>`;
+    portListHdr.style.display = 'flex';
+    portListCount.textContent = `Активов: ${portfolio.length}`;
+  }
+
+  if (portfolio.length === 0) {
+    portList.innerHTML = '<div class="port-empty">Портфель пуст — добавьте первый актив ☝</div>';
+    return;
+  }
+
+  portList.innerHTML = '';
+  portfolio.forEach((coin, i) => {
+    const val  = coin.qty * coin.now;
+    const pnl  = coin.qty * (coin.now - coin.buy);
+    const pct  = coin.buy > 0 ? ((coin.now - coin.buy) / coin.buy * 100) : 0;
+    const pos  = pnl >= 0;
+    const sign = pos ? '+' : '';
+    const cls  = coin.buy > 0 ? (pos ? 'pos' : 'neg') : 'neu';
+    const pnlStr = coin.buy > 0 ? `${sign}${fmtUSD(pnl)} (${sign}${pct.toFixed(1)}%)` : '—';
+
+    const abbr = coin.ticker.slice(0, 4);
+
+    const item = document.createElement('div');
+    item.className = 'port-item';
+    item.innerHTML = `
+      <div class="port-item-icon">${abbr}</div>
+      <div class="port-item-info">
+        <div class="port-item-name">${coin.ticker}${coin.name ? ' · ' + coin.name : ''}</div>
+        <div class="port-item-detail">${coin.qty} шт · покупка ${fmtUSD(coin.buy)}</div>
+      </div>
+      <div class="port-item-value">
+        <div class="port-item-usd">${fmtUSD(val)}</div>
+        <div class="port-item-pnl ${cls}">${pnlStr}</div>
+      </div>
+      <button class="btn-del" data-i="${i}" title="Удалить">✕</button>
+    `;
+    portList.appendChild(item);
+  });
+
+  portList.querySelectorAll('.btn-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      portfolio.splice(+btn.dataset.i, 1);
+      savePF(); renderPortfolio();
+    });
+  });
+}
+
+portOpenBtn.addEventListener('click', () => {
+  portForm.classList.add('open');
+  portOpenBtn.style.display = 'none';
+  portCoinEl.focus();
+});
+
+portCancel.addEventListener('click', () => {
+  portForm.classList.remove('open');
+  portOpenBtn.style.display = '';
+  portFormErr.classList.remove('visible');
+  [portCoinEl, portQtyEl, portBuyEl, portNowEl, portNameEl].forEach(el => el.value = '');
+});
+
+portConfirm.addEventListener('click', () => {
+  const ticker = portCoinEl.value.trim().toUpperCase();
+  const qty    = parseFloat(portQtyEl.value);
+  const buy    = parseFloat(portBuyEl.value);
+  const now    = parseFloat(portNowEl.value);
+  const name   = portNameEl.value.trim();
+
+  if (!ticker) { showPortErr('Введите тикер монеты (например BTC)'); portCoinEl.focus(); return; }
+  if (!(qty > 0)) { showPortErr('Количество должно быть больше нуля'); portQtyEl.focus(); return; }
+  if (!(buy >= 0)) { showPortErr('Введите корректную цену покупки'); portBuyEl.focus(); return; }
+  if (!(now >= 0)) { showPortErr('Введите корректную текущую цену'); portNowEl.focus(); return; }
+
+  portfolio.push({ ticker, name, qty, buy, now, ts: Date.now() });
+  savePF();
+  renderPortfolio();
+
+  portForm.classList.remove('open');
+  portOpenBtn.style.display = '';
+  portFormErr.classList.remove('visible');
+  [portCoinEl, portQtyEl, portBuyEl, portNowEl, portNameEl].forEach(el => el.value = '');
+});
+
+function showPortErr(msg) {
+  portFormErr.textContent = '⚠ ' + msg;
+  portFormErr.classList.add('visible');
+}
+
+portClearBtn.addEventListener('click', () => {
+  if (confirm('Очистить весь портфель?')) {
+    portfolio = []; savePF(); renderPortfolio();
+  }
+});
+
+// Allow Enter key in form
+[portCoinEl, portQtyEl, portBuyEl, portNowEl, portNameEl].forEach(el => {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') portConfirm.click(); });
+});
+
+renderPortfolio();
+
+</script>
+</body>
+</html>
